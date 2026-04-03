@@ -1,6 +1,6 @@
-// Design Ref: §4.1 — POST /api/answer/upload (녹음 업로드 + STT)
+// POST /api/answer/upload — Groq Whisper (무료 STT)
 import { NextResponse } from "next/server";
-import { getOpenAI } from "@/lib/openai";
+import { transcribeAudio } from "@/lib/openai";
 import { saveToTable } from "@/lib/bkend";
 
 export async function POST(request: Request) {
@@ -18,16 +18,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // Whisper API로 STT
-    const transcript_response = await getOpenAI().audio.transcriptions.create({
-      model: "whisper-1",
-      file: audio,
-      language: "en",
-    });
+    // Groq Whisper로 STT (무료)
+    const transcript = await transcribeAudio(audio);
 
-    const transcript = transcript_response.text;
-
-    // TODO: bkend Storage에 오디오 파일 업로드 후 URL 저장
     const audioUrl = `local://mock-test/${mockTestId}/q${questionIndex}.webm`;
 
     const answer = await saveToTable("answers", {

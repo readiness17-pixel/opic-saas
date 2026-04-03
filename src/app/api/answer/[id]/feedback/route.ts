@@ -1,6 +1,6 @@
-// Design Ref: §4.1 — POST /api/answer/[id]/feedback (AI 4축 피드백)
+// POST /api/answer/[id]/feedback — Claude Haiku 4축 피드백
 import { NextResponse } from "next/server";
-import { getOpenAI } from "@/lib/openai";
+import { claudeChat } from "@/lib/openai";
 import { buildFeedbackPrompt } from "@/lib/prompts";
 import { saveToTable } from "@/lib/bkend";
 
@@ -20,16 +20,17 @@ export async function POST(
       );
     }
 
+    // Claude Haiku로 4축 피드백 분석
     const prompt = buildFeedbackPrompt(question_text, transcript);
-    const completion = await getOpenAI().chat.completions.create({
-      model: "gpt-4o",
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.3,
-      response_format: { type: "json_object" },
-    });
+    const content = await claudeChat(prompt, { temperature: 0.3 });
 
-    const content = completion.choices[0].message.content || "{}";
-    const feedbackData = JSON.parse(content);
+    let feedbackData;
+    try {
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      feedbackData = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+    } catch {
+      feedbackData = {};
+    }
 
     const feedback = await saveToTable("feedbacks", {
       answer_id: answerId,
