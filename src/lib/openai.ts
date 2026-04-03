@@ -1,35 +1,6 @@
-// Groq Whisper (무료 STT) + Claude Haiku (피드백/질문 생성)
-import Anthropic from "@anthropic-ai/sdk";
+// Groq 올인원 (완전 무료) — Whisper STT + Llama 3.1 70B 피드백/질문 생성
 import Groq from "groq-sdk";
 
-// --- Claude Haiku (피드백 분석, 질문 생성) ---
-let _anthropic: Anthropic | null = null;
-
-export function getClaude(): Anthropic {
-  if (!_anthropic) {
-    _anthropic = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY || "placeholder",
-    });
-  }
-  return _anthropic;
-}
-
-export async function claudeChat(prompt: string, options?: {
-  temperature?: number;
-  maxTokens?: number;
-}): Promise<string> {
-  const message = await getClaude().messages.create({
-    model: "claude-haiku-4-5-20251001",
-    max_tokens: options?.maxTokens || 4096,
-    messages: [{ role: "user", content: prompt }],
-    temperature: options?.temperature ?? 0.5,
-  });
-
-  const block = message.content[0];
-  return block.type === "text" ? block.text : "";
-}
-
-// --- Groq Whisper (무료 STT) ---
 let _groq: Groq | null = null;
 
 function getGroq(): Groq {
@@ -41,6 +12,22 @@ function getGroq(): Groq {
   return _groq;
 }
 
+// --- LLM Chat (질문 생성, 피드백 분석) ---
+export async function claudeChat(
+  prompt: string,
+  options?: { temperature?: number; maxTokens?: number }
+): Promise<string> {
+  const completion = await getGroq().chat.completions.create({
+    model: "llama-3.1-70b-versatile",
+    messages: [{ role: "user", content: prompt }],
+    temperature: options?.temperature ?? 0.5,
+    max_tokens: options?.maxTokens || 4096,
+  });
+
+  return completion.choices[0]?.message?.content || "";
+}
+
+// --- STT (음성→텍스트) ---
 export async function transcribeAudio(file: File): Promise<string> {
   const transcription = await getGroq().audio.transcriptions.create({
     model: "whisper-large-v3",
