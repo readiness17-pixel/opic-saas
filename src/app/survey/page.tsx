@@ -10,9 +10,7 @@ import {
   OPIC_CATEGORIES,
   MIN_CATEGORIES,
   MAX_CATEGORIES,
-  DIFFICULTY_STRUCTURE,
 } from "@/lib/constants";
-import type { SurveyCategory } from "@/types/survey";
 
 export default function SurveyPage() {
   const router = useRouter();
@@ -58,32 +56,16 @@ export default function SurveyPage() {
     });
   }
 
-  async function handleStart() {
+  function handleStart() {
     if (!canProceed) return;
     setIsSubmitting(true);
 
-    const categories: SurveyCategory[] = Array.from(
-      selectedCategories.entries()
-    ).map(([name, items]) => ({ name, items }));
-
-    try {
-      const res = await fetch("/api/survey", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          categories,
-          difficulty: DIFFICULTY_STRUCTURE,
-        }),
-      });
-
-      if (!res.ok) throw new Error("Survey save failed");
-
-      const survey = await res.json();
-      router.push(`/mock-test?survey_id=${survey.id}`);
-    } catch (err) {
-      console.error("Survey submission error:", err);
-      setIsSubmitting(false);
-    }
+    // 선택한 카테고리 이름을 URL 파라미터로 전달
+    const categoryNames = Array.from(selectedCategories.keys());
+    const params = new URLSearchParams({
+      categories: categoryNames.join(","),
+    });
+    router.push(`/mock-test/session?${params.toString()}`);
   }
 
   return (
@@ -144,7 +126,7 @@ export default function SurveyPage() {
         <div className="flex items-center justify-between rounded-lg border border-border bg-white p-4">
           <div className="text-sm text-text-light">
             <span className="font-medium text-text">난이도:</span>{" "}
-            {DIFFICULTY_STRUCTURE} (자동 조절)
+            5-4-5-6 (자동 조절)
           </div>
           <Button
             size="lg"
